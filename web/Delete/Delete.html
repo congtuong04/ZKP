@@ -2,101 +2,61 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <title>ZK-Secure User Management</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZK-Secure Employee Deletion</title>
+  <!-- UI libs -->
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
   <style>
-    body {
-        font-family: 'Roboto', sans-serif;
-        background-color: #f9fafb;
-    }
-    .zk-container {
-        background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
-    }
-    .form-container {
-        backdrop-filter: blur(10px);
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-    }
-    .input-field, .select-field {
-        background-color: rgba(255, 255, 255, 0.9);
-        transition: all 0.3s;
-    }
-    .input-field:focus, .select-field:focus {
-        background-color: rgba(255, 255, 255, 1);
-        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.3);
-    }
-    .zk-badge {
-        background-color: rgba(255, 255, 255, 0.2);
-    }
-    .response-message {
-        transition: all 0.3s ease;
-        max-height: 0;
-        overflow: hidden;
-    }
-    .response-message.show {
-        max-height: 200px;
-        margin-top: 1rem;
-    }
-    .spinner {
-        animation: spin 1s linear infinite;
-    }
-    @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-    .leaf-item {
-        transition: all 0.3s ease;
-        cursor: pointer;
-    }
-    .leaf-item:hover {
-        background-color: #fef2f2;
-        border-color: #dc2626;
-    }
-    .leaf-item.selected {
-        background-color: #fecaca;
-        border-color: #dc2626;
-        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
-    }
-    .delete-section {
-        display: none;
-    }
-    .delete-section.show {
-        display: block;
-    }
+    body { font-family: 'Roboto', sans-serif; background-color: #f9fafb; }
+    .zk-container { background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); }
+    .form-container { backdrop-filter: blur(10px); box-shadow: 0 10px 25px rgba(0,0,0,.15); }
+    .select-field { background: rgba(255,255,255,.9); transition: .3s; }
+    .select-field:focus { background: #fff; box-shadow: 0 0 0 3px rgba(220,38,38,.3); }
+    .zk-badge { background-color: rgba(255,255,255,.2); }
+    .response-message { transition: all .3s ease; max-height: 0; overflow: hidden; }
+    .response-message.show { max-height: 220px; margin-top: 1rem; }
+    .spinner { animation: spin 1s linear infinite; }
+    @keyframes spin { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+    .user-item { transition: .2s ease; cursor: pointer; }
+    .user-item:hover { background-color: #fef2f2; border-color: #dc2626; }
+    .user-item.selected { background-color: #fecaca; border-color: #dc2626; box-shadow: 0 0 0 2px rgba(220,38,38,.2); }
+    .delete-section { display: none; }
+    .delete-section.show { display: block; }
+    .badge-admin { background:#fee2e2; color:#b91c1c; }
+    .badge-employee { background:#dbeafe; color:#1d4ed8; }
   </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-4xl">
+  <div class="w-full max-w-5xl">
+    <!-- Header -->
     <div class="zk-container rounded-t-lg p-6 text-white">
-      <div class="flex items-center space-x-3">
-        <i class="fas fa-trash-alt text-3xl"></i>
+      <div class="flex items-center gap-3">
+        <i class="fas fa-user-gear text-3xl"></i>
         <div>
-          <h1 class="text-2xl font-bold">ZK-Secure Employee Deletion</h1>
-          <div class="flex space-x-2 mt-1">
+          <h1 class="text-2xl font-bold">ZK-Secure User Management</h1>
+          <div class="flex gap-2 mt-1">
             <span class="zk-badge text-xs px-2 py-1 rounded-full">Zero-Knowledge</span>
-            <span class="zk-badge text-xs px-2 py-1 rounded-full">Secure Deletion</span>
+            <span class="zk-badge text-xs px-2 py-1 rounded-full">Admin Only</span>
           </div>
         </div>
       </div>
-      <p class="mt-4 text-sm opacity-90">Safely remove employee records from the ZK merkle tree while maintaining system integrity.</p>
+      <p class="mt-4 text-sm opacity-90">View & remove users by department. The Merkle tree will be updated consistently.</p>
     </div>
-    
+
+    <!-- Body -->
     <div class="form-container bg-white p-6 rounded-b-lg">
-      <!-- Response Message Container (Initially Hidden) -->
+      <!-- Flash message -->
       <div id="responseMessage" class="response-message rounded-lg p-4 text-center text-sm font-medium"></div>
-      
-      <!-- Role Selection Section -->
+
+      <!-- Role picker -->
       <div id="roleSection" class="space-y-6">
         <div>
           <label class="block text-gray-700 text-sm font-medium mb-2" for="role">
             <i class="fas fa-users mr-2 text-red-500"></i>Select Department
           </label>
-          <select class="select-field px-4 py-3 rounded-lg w-full border border-gray-300 focus:outline-none"
-                  id="role"
-                  name="role"
-                  required>
+          <select id="role" name="role" class="select-field px-4 py-3 rounded-lg w-full border border-gray-300 focus:outline-none" required>
             <option value="">Choose a department...</option>
             <option value="it">IT Department</option>
             <option value="hr">HR Department</option>
@@ -104,301 +64,286 @@
             <option value="finance">Finance Department</option>
           </select>
         </div>
-        
-        <button type="button" id="loadLeavesButton" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center">
-          <i class="fas fa-search mr-2"></i>
-          <span>Load Employee Records</span>
-        </button>
+
+        <div class="flex gap-3">
+          <button type="button" id="loadUsersButton"
+                  class="flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center">
+            <i class="fas fa-magnifying-glass mr-2"></i><span>Load Users</span>
+          </button>
+          <a href="/home/it-admin-dashboard.html"
+             class="px-4 py-3 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition">Back</a>
+        </div>
       </div>
 
-      <!-- Leaves Display Section -->
-      <div id="leavesSection" class="delete-section space-y-6">
+      <!-- List & actions -->
+      <div id="usersSection" class="delete-section space-y-6">
         <div class="border-t border-gray-200 pt-6">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-medium text-gray-900">
-              <i class="fas fa-list mr-2 text-red-500"></i>Employee Records
+              <i class="fas fa-list mr-2 text-red-500"></i>Users in <span id="deptLabel" class="font-semibold"></span>
             </h3>
-            <button type="button" id="backButton" class="text-gray-500 hover:text-gray-700">
-              <i class="fas fa-arrow-left mr-1"></i>Back
-            </button>
+            <div class="flex gap-2">
+              <button type="button" id="backButton" class="text-gray-600 hover:text-gray-800">
+                <i class="fas fa-arrow-left mr-1"></i>Back
+              </button>
+              <button type="button" id="refreshButton" class="text-gray-600 hover:text-gray-800">
+                <i class="fas fa-rotate mr-1"></i>Refresh
+              </button>
+            </div>
           </div>
-          
-          <div id="leavesContainer" class="space-y-3 max-h-96 overflow-y-auto">
-            <!-- Leaves will be populated here -->
+
+          <!-- Search -->
+          <div class="mb-4">
+            <input id="searchInput" type="text" placeholder="Search by email…"
+                   class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300">
           </div>
-          
+
+          <!-- List -->
+          <div id="usersContainer" class="space-y-3 max-h-[480px] overflow-y-auto"></div>
+
+          <!-- Actions -->
           <div class="mt-6 space-y-4">
             <div class="flex items-center justify-between">
               <span class="text-sm text-gray-600">
-                <span id="selectedCount">0</span> employee(s) selected for deletion
+                <span id="selectedCount">0</span> user(s) selected
               </span>
               <button type="button" id="selectAllButton" class="text-red-600 hover:text-red-700 text-sm font-medium">
                 Select All
               </button>
             </div>
-            
-            <button type="button" id="deleteSelectedButton" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-              <i class="fas fa-trash mr-2"></i>
-              <span>Delete Selected Records</span>
+
+            <button type="button" id="deleteSelectedButton"
+                    class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled>
+              <i class="fas fa-trash mr-2"></i><span>Delete Selected Users</span>
             </button>
           </div>
         </div>
       </div>
-      
+
       <div class="mt-6 pt-4 border-t border-gray-200 text-center">
         <p class="text-xs text-gray-500">
           <i class="fas fa-exclamation-triangle mr-1 text-yellow-500"></i>
-          Deletion is permanent and cannot be undone. Please proceed with caution.
+          Deletion is permanent and cannot be undone. Proceed with caution.
         </p>
       </div>
     </div>
   </div>
 
   <script>
+    const VALID_ROLES = ["it","hr","sales","finance"];
     let currentRole = '';
-    let currentLeaves = [];
+    let fullUsers = [];     // [{index, email, position, leaf}]
     let selectedIndices = new Set();
 
-    // Function to display message and auto-hide after 1.2s
-    function showMessage(className, content) {
-      const responseMessage = document.getElementById('responseMessage');
-      responseMessage.className = className;
-      responseMessage.innerHTML = content;
-      
-      // Auto-hide message after 1.2s
-      setTimeout(() => {
-        responseMessage.className = 'response-message';
-        responseMessage.innerHTML = '';
-      }, 1200);
+    // Flash message
+    function flash(type, html, ms = 1500) {
+      const box = document.getElementById('responseMessage');
+      const cls = {
+        ok: 'bg-green-50 text-green-800 border border-green-200',
+        err:'bg-red-50 text-red-700 border border-red-200',
+        warn:'bg-yellow-50 text-yellow-800 border border-yellow-200',
+        info:'bg-blue-50 text-blue-700 border border-blue-200'
+      }[type] || 'bg-gray-50 text-gray-700 border border-gray-200';
+      box.className = `response-message show rounded-lg p-4 text-center text-sm font-medium ${cls}`;
+      box.innerHTML = html;
+      if (ms) setTimeout(() => { box.className='response-message'; box.innerHTML=''; }, ms);
     }
 
-    // Load leaves when selecting role
-    document.getElementById('loadLeavesButton').addEventListener('click', async function() {
-      const role = document.getElementById('role').value;
-      
-      if (!role) {
-        showMessage(
-          'response-message show bg-yellow-50 text-yellow-800 border border-yellow-200 rounded-lg p-4 flex items-center justify-center gap-2',
-          `<i class="fas fa-info-circle text-xl"></i> <span><strong>Notice:</strong> Please select a department first!</span>`
-        );
-        return;
-      }
+    // Render users
+    function renderUsers(users) {
+      const wrap = document.getElementById('usersContainer');
+      wrap.innerHTML = '';
 
-      const button = this;
-      const buttonContent = button.innerHTML;
-      button.disabled = true;
-      button.innerHTML = '<i class="fas fa-circle-notch spinner mr-2"></i><span>Loading records...</span>';
-
-      try {
-        const response = await fetch('/get_leaves', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: role })
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-          currentRole = role;
-          currentLeaves = data.leaves;
-          displayLeaves(data.leaves);
-          
-          // Hide role section and show leaves section
-          document.getElementById('roleSection').style.display = 'none';
-          document.getElementById('leavesSection').classList.add('show');
-        } else {
-          showMessage(
-            'response-message show bg-red-50 text-red-700 border border-red-200 rounded-lg p-4 flex items-center justify-center gap-2',
-            `<i class="fas fa-times-circle text-xl"></i> <span><strong>Error:</strong> ${data.message || 'Failed to load records!'}</span>`
-          );
-        }
-      } catch (error) {
-        showMessage(
-          'response-message show bg-red-50 text-red-700 border border-red-200 rounded-lg p-4 flex items-center justify-center gap-2',
-          `<i class="fas fa-exclamation-triangle text-xl"></i> <span><strong>Error:</strong> Failed to connect to server!</span>`
-        );
-      } finally {
-        button.disabled = false;
-        button.innerHTML = buttonContent;
-      }
-    });
-
-    // Display leaves list
-    function displayLeaves(leaves) {
-      const container = document.getElementById('leavesContainer');
-      container.innerHTML = '';
-      
-      if (leaves.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-8 text-gray-500">
+      const rows = (users || []).filter(u => u.leaf !== '0'); // chỉ người còn hiệu lực
+      if (rows.length === 0) {
+        wrap.innerHTML = `
+          <div class="text-center py-10 text-gray-500">
             <i class="fas fa-inbox text-3xl mb-3"></i>
-            <p>No employee records found for this department.</p>
-          </div>
-        `;
+            <p>No users found.</p>
+          </div>`;
         return;
       }
 
-      leaves.forEach((leaf, index) => {
-        if (leaf !== '0') { // Only display leaves that are not 0
-          const leafElement = document.createElement('div');
-          leafElement.className = 'leaf-item border-2 border-gray-200 rounded-lg p-4 hover:border-red-300';
-          leafElement.dataset.index = index;
-          leafElement.innerHTML = `
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-3">
-                <div class="w-4 h-4 border-2 border-gray-300 rounded flex items-center justify-center">
-                  <i class="fas fa-check text-white text-xs hidden"></i>
-                </div>
-                <div class="flex-1">
-                  <p class="font-medium text-gray-900 mb-2">Employee Record #${index + 1}</p>
-                  <div class="bg-gray-50 p-3 rounded border">
-                    <p class="text-xs text-gray-600 mb-1">Leaf Hash:</p>
-                    <p class="text-sm text-gray-800 font-mono break-all">${leaf}</p>
-                  </div>
-                </div>
-              </div>
-              <div class="text-right ml-4">
-                <p class="text-xs text-gray-400">Index: ${index}</p>
-                <p class="text-xs text-gray-400">Department: ${currentRole.toUpperCase()}</p>
+      rows.forEach(u => {
+        const el = document.createElement('div');
+        el.className = 'user-item border-2 border-gray-200 rounded-lg p-4';
+        el.dataset.index = u.index;
+
+        const badgeClass = (u.position === 'admin') ? 'badge-admin' : 'badge-employee';
+        const posLabel = u.position ? u.position : 'unknown';
+
+        el.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex-1">
+              <p class="font-medium text-gray-900">${u.email ? u.email : '<span class="text-gray-400 italic">(unknown email)</span>'}</p>
+              <div class="mt-1 inline-flex items-center gap-2">
+                <span class="text-xs px-2 py-1 rounded ${badgeClass} capitalize">${posLabel}</span>
+                <span class="text-xs text-gray-400">Index: ${u.index}</span>
               </div>
             </div>
-          `;
+            <div class="w-5 h-5 border-2 border-gray-300 rounded flex items-center justify-center">
+              <i class="fas fa-check text-white text-xs hidden"></i>
+            </div>
+          </div>
+        `;
 
-          leafElement.addEventListener('click', function() {
-            toggleLeafSelection(index, leafElement);
-          });
-
-          container.appendChild(leafElement);
-        }
+        el.addEventListener('click', () => toggleSelect(u.index, el));
+        wrap.appendChild(el);
       });
     }
 
-    // Toggle leaf selection
-    function toggleLeafSelection(index, element) {
-      const checkbox = element.querySelector('.fa-check');
-      const checkboxContainer = element.querySelector('div > div > div');
-      
-      if (selectedIndices.has(index)) {
-        selectedIndices.delete(index);
-        element.classList.remove('selected');
-        checkboxContainer.classList.remove('bg-red-500', 'border-red-500');
-        checkboxContainer.classList.add('border-gray-300');
-        checkbox.classList.add('hidden');
+    function toggleSelect(idx, el) {
+      const tick = el.querySelector('.fa-check');
+      const box = el.querySelector('.w-5.h-5');
+
+      if (selectedIndices.has(idx)) {
+        selectedIndices.delete(idx);
+        el.classList.remove('selected');
+        tick.classList.add('hidden');
+        box.classList.remove('bg-red-500','border-red-500');
+        box.classList.add('border-gray-300');
       } else {
-        selectedIndices.add(index);
-        element.classList.add('selected');
-        checkboxContainer.classList.remove('border-gray-300');
-        checkboxContainer.classList.add('bg-red-500', 'border-red-500');
-        checkbox.classList.remove('hidden');
+        selectedIndices.add(idx);
+        el.classList.add('selected');
+        tick.classList.remove('hidden');
+        box.classList.remove('border-gray-300');
+        box.classList.add('bg-red-500','border-red-500');
       }
-      
-      updateSelectedCount();
+      updateSelectionUI();
     }
 
-    // Update selected count
-    function updateSelectedCount() {
+    function updateSelectionUI() {
       const count = selectedIndices.size;
       document.getElementById('selectedCount').textContent = count;
-      document.getElementById('deleteSelectedButton').disabled = count === 0;
+      document.getElementById('deleteSelectedButton').disabled = (count === 0);
     }
 
-    // Select All / Deselect All
-    document.getElementById('selectAllButton').addEventListener('click', function() {
-      const allLeafElements = document.querySelectorAll('.leaf-item');
-      const isSelectAll = this.textContent === 'Select All';
-      
-      if (isSelectAll) {
-        allLeafElements.forEach(element => {
-          const index = parseInt(element.dataset.index);
-          if (!selectedIndices.has(index)) {
-            toggleLeafSelection(index, element);
-          }
-        });
-        this.textContent = 'Deselect All';
-      } else {
-        allLeafElements.forEach(element => {
-          const index = parseInt(element.dataset.index);
-          if (selectedIndices.has(index)) {
-            toggleLeafSelection(index, element);
-          }
-        });
-        this.textContent = 'Select All';
-      }
+    // Search filter by email
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = fullUsers.filter(u => (u.leaf !== '0') && (u.email || '').toLowerCase().includes(q));
+      renderUsers(filtered);
+      // giữ trạng thái chọn
+      document.querySelectorAll('.user-item').forEach(el => {
+        const idx = parseInt(el.dataset.index, 10);
+        if (selectedIndices.has(idx)) {
+          el.classList.add('selected');
+          el.querySelector('.fa-check').classList.remove('hidden');
+          const box = el.querySelector('.w-5.h-5');
+          box.classList.add('bg-red-500','border-red-500');
+          box.classList.remove('border-gray-300');
+        }
+      });
+      updateSelectionUI();
     });
 
-    // Back button
-    document.getElementById('backButton').addEventListener('click', function() {
-      document.getElementById('leavesSection').classList.remove('show');
-      document.getElementById('roleSection').style.display = 'block';
-      selectedIndices.clear();
-      currentLeaves = [];
-      currentRole = '';
-      document.getElementById('role').value = '';
+    // Select all toggle
+    document.getElementById('selectAllButton').addEventListener('click', () => {
+      const all = Array.from(document.querySelectorAll('.user-item'));
+      const wantSelectAll = (document.getElementById('selectAllButton').textContent.trim() === 'Select All');
+      all.forEach(el => {
+        const idx = parseInt(el.dataset.index, 10);
+        if (wantSelectAll && !selectedIndices.has(idx)) toggleSelect(idx, el);
+        if (!wantSelectAll && selectedIndices.has(idx)) toggleSelect(idx, el);
+      });
+      document.getElementById('selectAllButton').textContent = wantSelectAll ? 'Deselect All' : 'Select All';
+      updateSelectionUI();
     });
 
-    // Delete selected leaves
-    document.getElementById('deleteSelectedButton').addEventListener('click', async function() {
-      if (selectedIndices.size === 0) return;
-
-      const confirmed = confirm(`Are you sure you want to delete ${selectedIndices.size} employee record(s)? This action cannot be undone.`);
-      if (!confirmed) return;
-
-      const button = this;
-      const buttonContent = button.innerHTML;
-      button.disabled = true;
-      button.innerHTML = '<i class="fas fa-circle-notch spinner mr-2"></i><span>Deleting records...</span>';
+    // Load users for role
+    async function loadUsers(role) {
+      const btn = document.getElementById('loadUsersButton');
+      const html = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-circle-notch spinner mr-2"></i><span>Loading users...</span>';
 
       try {
-        const indicesToDelete = Array.from(selectedIndices).sort((a, b) => b - a); // Sort descending to delete from end to beginning
-        
-        const response = await fetch('/delete_leaves', {
+        const res = await fetch('/list_users', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            role: currentRole,
-            indices: indicesToDelete
-          })
+          body: JSON.stringify({ role })
         });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-          showMessage(
-            'response-message show bg-green-50 text-green-800 border border-green-200 rounded-lg p-4 flex items-center justify-center gap-2',
-            `<i class="fas fa-check-circle text-xl"></i> <span><strong>Success!</strong> ${selectedIndices.size} employee record(s) deleted successfully.</span>`
-          );
-          
-          // Reload leaves
-          setTimeout(async () => {
-            const reloadResponse = await fetch('/get_leaves', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ role: currentRole })
-            });
-            const reloadData = await reloadResponse.json();
-            if (reloadData.success) {
-              currentLeaves = reloadData.leaves;
-              displayLeaves(reloadData.leaves);
-              selectedIndices.clear();
-              updateSelectedCount();
-              document.getElementById('selectAllButton').textContent = 'Select All';
-            }
-          }, 1300);
-          
-        } else {
-          showMessage(
-            'response-message show bg-red-50 text-red-700 border border-red-200 rounded-lg p-4 flex items-center justify-center gap-2',
-            `<i class="fas fa-times-circle text-xl"></i> <span><strong>Error:</strong> ${data.message || 'Failed to delete records!'}</span>`
-          );
+        const data = await res.json();
+        if (!data.success) {
+          flash('err', `<i class="fas fa-times-circle mr-2"></i><b>Error:</b> ${data.message || 'Failed to load users!'}`, 1800);
+          return;
         }
-      } catch (error) {
-        showMessage(
-          'response-message show bg-red-50 text-red-700 border border-red-200 rounded-lg p-4 flex items-center justify-center gap-2',
-          `<i class="fas fa-exclamation-triangle text-xl"></i> <span><strong>Error:</strong> Failed to connect to server!</span>`
-        );
+        currentRole = role;
+        fullUsers = data.users || [];
+        document.getElementById('deptLabel').textContent = currentRole.toUpperCase();
+        selectedIndices.clear();
+        document.getElementById('selectAllButton').textContent = 'Select All';
+        renderUsers(fullUsers);
+
+        document.getElementById('roleSection').style.display = 'none';
+        document.getElementById('usersSection').classList.add('show');
+        updateSelectionUI();
+      } catch (_) {
+        flash('err', `<i class="fas fa-exclamation-triangle mr-2"></i><b>Error:</b> Failed to connect to server!`, 1800);
       } finally {
-        button.disabled = false;
-        button.innerHTML = buttonContent;
+        btn.disabled = false;
+        btn.innerHTML = html;
+      }
+    }
+
+    // Events
+    document.getElementById('loadUsersButton').addEventListener('click', () => {
+      const role = document.getElementById('role').value;
+      if (!VALID_ROLES.includes(role)) {
+        flash('warn', `<i class="fas fa-info-circle mr-2"></i><b>Note:</b> Choose a valid department first.`, 1500);
+        return;
+      }
+      loadUsers(role);
+    });
+
+    document.getElementById('backButton').addEventListener('click', () => {
+      document.getElementById('usersSection').classList.remove('show');
+      document.getElementById('roleSection').style.display = 'block';
+      document.getElementById('role').value = '';
+      fullUsers = [];
+      selectedIndices.clear();
+      document.getElementById('searchInput').value = '';
+      updateSelectionUI();
+    });
+
+    document.getElementById('refreshButton').addEventListener('click', () => {
+      if (!currentRole) return;
+      loadUsers(currentRole);
+    });
+
+    document.getElementById('deleteSelectedButton').addEventListener('click', async () => {
+      if (selectedIndices.size === 0 || !currentRole) return;
+      const n = selectedIndices.size;
+      if (!confirm(`Delete ${n} user(s)? This cannot be undone.`)) return;
+
+      const btn = document.getElementById('deleteSelectedButton');
+      const html = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-circle-notch spinner mr-2"></i><span>Deleting...</span>';
+
+      try {
+        const indices = Array.from(selectedIndices).sort((a,b) => b - a);
+        const res = await fetch('/delete_leaves', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: currentRole, indices })
+        });
+        const data = await res.json();
+        if (!data.success) {
+          flash('err', `<i class="fas fa-times-circle mr-2"></i><b>Error:</b> ${data.message || 'Delete failed!'}`, 1800);
+          return;
+        }
+        flash('ok', `<i class="fas fa-check-circle mr-2"></i><b>Success!</b> Deleted ${n} user(s).`, 1200);
+        // reload
+        await loadUsers(currentRole);
+        selectedIndices.clear();
+        updateSelectionUI();
+      } catch (_) {
+        flash('err', `<i class="fas fa-exclamation-triangle mr-2"></i><b>Error:</b> Failed to connect to server!`, 1800);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = html;
       }
     });
   </script>

@@ -223,7 +223,7 @@
       const res = await fetch('/verify_login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ proof, publicSignals })
+        body: JSON.stringify({ proof, publicSignals, email: email.trim().toLowerCase() })
       });
       
       const result = await res.json();

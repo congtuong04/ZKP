@@ -1,6 +1,12 @@
 [
   {
-    "email": "ian@hr.company.com",
-    "secret": "1234"
+    "email": "tuong@hr.company.com",
+    "secret": "123",
+    "position": "admin"
+  },
+  {
+    "email": "thanh@hr.company.com",
+    "secret": "123",
+    "position": "employee"
   }
 ]

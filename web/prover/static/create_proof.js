@@ -84,19 +84,22 @@ let wasmCache = null;
 let zkeyCache = null;
 
 // Generate proof on browser
+// Generate proof on browser
 window.generateProof = async function generateProof(email, secret, role) {
   const merkleData = await getMerkleData(email, secret, role);
-  const index = merkleData.index;
+  // lấy biến rõ ràng trong scope hiện tại
+  const { root, path, index, leaf } = merkleData;
+
   const input = {
-    leaf: merkleData.leaf,
-    path_elements: merkleData.path,
-    path_index: calculatePathIndexSimple(merkleData.index, merkleData.path.length),
-    root: merkleData.root
+    leaf,
+    path_elements: path,
+    path_index: calculatePathIndexSimple(index, path.length),
+    root
   };
-  // console.log("input", input);
+
   const wasmUrl = "/outputs/merkle_proof_js/merkle_proof.wasm";
   const zkeyUrl = "/outputs/merkle_proof_final.zkey";
-   // Cache wasm and zkey, reuse cache to avoid memory overflow
+
   if (!wasmCache) {
     const res = await fetch(wasmUrl);
     if (!res.ok) throw new Error("WASM file not found!");
@@ -113,5 +116,7 @@ window.generateProof = async function generateProof(email, secret, role) {
     new Uint8Array(wasmCache),
     new Uint8Array(zkeyCache)
   );
-  return { proof, publicSignals, index };
-}
+
+  // Trả về đúng dữ liệu frontend cần dùng
+  return { proof, publicSignals, index, leaf }; // index/leaf chỉ để debug, server không dùng
+};

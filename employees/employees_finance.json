@@ -1,38 +1,12 @@
 [
   {
-    "email": "grace@finance.company.com",
-    "secret": "1234"
+    "email": "tuong@finance.company.com",
+    "secret": "123",
+    "position": "admin"
   },
   {
-    "email": "harry@finance.company.com",
-    "secret": "1234"
-  },
-  {
-    "email": "grace1@finance.company.com",
-    "secret": "123"
-  },
-  {
-    "email": "grace2@finance.company.com",
-    "secret": "1234"
-  },
-  {
-    "email": "grace3@finance.company.com",
-    "secret": "123"
-  },
-  {
-    "email": "grace5@finance.company.com",
-    "secret": "123"
-  },
-  {
-    "email": "grace6@finance.company.com",
-    "secret": "123"
-  },
-  {
-    "email": "grace7@finance.company.com",
-    "secret": "123"
-  },
-  {
-    "email": "grace9@finance.company.com",
-    "secret": "123"
+    "email": "thanh@finance.company.com",
+    "secret": "123",
+    "position": "employee"
   }
 ]

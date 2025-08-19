@@ -55,6 +55,15 @@
         </span>
         <p class="mt-4 text-gray-700">You are accessing the IT management interface. Please ensure your personal information is always protected with Zero-Knowledge Proof.</p>
       </div>
+      <div class="text-right mb-4">
+        <button
+          onclick="logout()"
+          class="it-btn px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2"
+        >
+          <i class="fas fa-sign-out-alt it-icon"></i> Logout
+        </button>
+      </div>
+
       <div class="max-w-md mx-auto">
         <button
           onclick="document.getElementById('changePassForm').classList.toggle('hidden')"
@@ -109,5 +118,14 @@
   </div>
   <!-- FontAwesome for icons -->
   <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/js/all.min.js"></script>
+  <script>
+    function logout() {
+      fetch('/logout', { method: 'GET' })
+        .then(() => {
+          window.location.href = '/';
+        });
+    }
+  </script>
+
 </body>
 </html>

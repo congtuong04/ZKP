@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ZK-Secure Employee Registration</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- UI libs -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <!-- ZK libs -->
+  <script src="https://cdn.jsdelivr.net/npm/snarkjs@0.7.1/build/snarkjs.min.js"></script>
+  <script src="/static/bundle.umd.js"></script>
+  <script src="/static/create_proof.js"></script>
+
+  <style>
+    body { font-family: 'Roboto', sans-serif; background-color: #f9fafb; }
+    .zk-container { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .form-container { backdrop-filter: blur(10px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15); }
+    .input-field { background-color: rgba(255, 255, 255, 0.9); transition: all 0.3s; }
+    .input-field:focus { background-color: #fff; box-shadow: 0 0 0 3px rgba(102,126,234,0.3); }
+    .zk-badge { background-color: rgba(255,255,255,0.2); }
+    .response-message { transition: all .3s ease; max-height: 0; overflow: hidden; }
+    .response-message.show { max-height: 220px; margin-top: 1rem; }
+    .spinner { animation: spin 1s linear infinite; }
+    @keyframes spin { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md">
+    <!-- Header -->
+    <div class="zk-container rounded-t-lg p-6 text-white">
+      <div class="flex items-center space-x-3">
+        <i class="fas fa-shield-alt text-3xl"></i>
+        <div>
+          <h1 class="text-2xl font-bold">ZK-Secure Registration</h1>
+          <div class="flex space-x-2 mt-1">
+            <span class="zk-badge text-xs px-2 py-1 rounded-full">Zero-Knowledge</span>
+            <span class="zk-badge text-xs px-2 py-1 rounded-full">Privacy-First</span>
+          </div>
+        </div>
+      </div>
+      <p class="mt-4 text-sm opacity-90">
+        Register securely. Your credentials are protected with ZK-SNARKs; we verify without learning your secret.
+      </p>
+    </div>
+
+    <!-- Form -->
+    <div class="form-container bg-white p-6 rounded-b-lg">
+      <div id="responseMessage" class="response-message rounded-lg p-4 text-center text-sm font-medium"></div>
+
+      <form id="registrationForm" class="space-y-6" autocomplete="off">
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2" for="email">
+            <i class="fas fa-envelope mr-2 text-indigo-500"></i>Work Email
+          </label>
+          <input class="input-field px-4 py-3 rounded-lg w-full border border-gray-300 focus:outline-none"
+                 type="email" id="email" name="email" placeholder="name@role.company.com" required>
+        </div>
+
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2" for="secret">
+            <i class="fas fa-key mr-2 text-indigo-500"></i>ZK Secret Key
+          </label>
+          <div class="relative">
+            <input class="input-field px-4 py-3 rounded-lg w-full border border-gray-300 focus:outline-none"
+                   type="password" id="secret" name="secret" placeholder="Enter your private key" required>
+            <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 toggle-password">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <p class="mt-1 text-xs text-gray-500">
+            Your secret is used to derive a proof; the server never needs to know it.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2" for="confirmSecret">
+            <i class="fas fa-key mr-2 text-indigo-500"></i>Confirm Secret Key
+          </label>
+          <input class="input-field px-4 py-3 rounded-lg w-full border border-gray-300 focus:outline-none"
+                 type="password" id="confirmSecret" name="confirm_secret" placeholder="Re-enter your private key" required>
+        </div>
+
+        <!-- Position -->
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2" for="position">
+            <i class="fas fa-user-tag mr-2 text-indigo-500"></i>User Position
+          </label>
+          <select id="position" name="position"
+                  class="input-field px-4 py-3 rounded-lg w-full border border-gray-300 focus:outline-none" required>
+            <option value="employee" selected>Employee</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+
+        <div class="bg-gray-50 p-4 rounded-lg">
+          <div class="flex items-center mb-3">
+            <i class="fas fa-lock text-green-600 mr-2"></i>
+            <span class="text-sm font-medium text-gray-700">Zero-Knowledge Security</span>
+          </div>
+          <p class="text-xs text-gray-500">
+            We check duplicates using a hash of your email with a fixed zero, and register your leaf with email+secret.
+          </p>
+        </div>
+
+        <button type="submit" id="submitButton"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center">
+          <i class="fas fa-user-plus mr-2"></i><span>Register Securely</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-gray-200 text-center">
+        <p class="text-xs text-gray-500">
+          By registering, you agree to our company's ZK verification protocol.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VALID_ROLES = ["it", "hr", "sales", "finance"];
+
+    // Role extractor (same rule as backend)
+    function extractRoleFromEmail(email) {
+      try { return email.split("@")[1].split(".")[0]; } catch { return null; }
+    }
+
+    // Use same Poseidon instance from create_proof.js
+    async function hashEmailOnly(email) {
+      await initPoseidon();
+      const emailNorm = email.trim().toLowerCase();
+      const emailBigInt = strToBigInt(emailNorm);
+      return F.toString(poseidon([emailBigInt, BigInt(0)])); // correct zero
+    }
+
+    // UI helpers
+    function showMsg(type, html, autoHideMs = 1500) {
+      const el = document.getElementById('responseMessage');
+      const cls = {
+        info:  'bg-blue-50 text-blue-700 border border-blue-200',
+        warn:  'bg-yellow-50 text-yellow-800 border border-yellow-200',
+        err:   'bg-red-50 text-red-700 border border-red-200',
+        ok:    'bg-green-50 text-green-800 border border-green-200',
+      }[type] || 'bg-gray-50 text-gray-700 border border-gray-200';
+      el.className = `response-message show rounded-lg p-4 text-center text-sm font-medium ${cls}`;
+      el.innerHTML = html;
+      if (autoHideMs) setTimeout(() => { el.className = 'response-message'; el.innerHTML=''; }, autoHideMs);
+    }
+
+    // Toggle password visibility
+    document.addEventListener('DOMContentLoaded', () => {
+      const toggleBtn = document.querySelector('.toggle-password');
+      const pass1 = document.getElementById('secret');
+      const pass2 = document.getElementById('confirmSecret');
+      toggleBtn.addEventListener('click', () => {
+        const to = pass1.type === 'password' ? 'text' : 'password';
+        pass1.type = to; pass2.type = to;
+        toggleBtn.querySelector('i').classList.toggle('fa-eye');
+        toggleBtn.querySelector('i').classList.toggle('fa-eye-slash');
+      });
+    });
+
+    // Submit handler
+    document.getElementById('registrationForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const secret = document.getElementById('secret').value;
+      const confirmSecret = document.getElementById('confirmSecret').value;
+      const position = document.getElementById('position').value;
+      const btn = document.getElementById('submitButton');
+      const btnHTML = btn.innerHTML;
+
+      // Validate confirm
+      if (secret !== confirmSecret) {
+        showMsg('err', `<i class="fas fa-exclamation-circle mr-2"></i><b>Error:</b> Secret confirmation does not match!`, 2000);
+        return;
+      }
+
+      // Validate email format -> role
+      const role = extractRoleFromEmail(email);
+      if (!VALID_ROLES.includes(role)) {
+        showMsg('warn',
+          `<i class="fas fa-info-circle mr-2"></i><b>Note:</b> Email must be <b>name@role.company.com</b> with role in <b>${VALID_ROLES.join(', ')}</b>!`,
+          2500);
+        return;
+      }
+
+      try {
+        // 1) Check duplicate by email hash = Poseidon(email, 0)
+        btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch spinner mr-2"></i><span>Checking email...</span>';
+        const emailHash = await hashEmailOnly(email);
+
+        const checkRes = await fetch('/check_email', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email_hash: emailHash, role })
+        });
+        const checkData = await checkRes.json();
+        if (!checkData.success) {
+          showMsg('err', `<i class="fas fa-ban mr-2"></i><b>Error:</b> This email already exists!`, 2000);
+          btn.disabled = false; btn.innerHTML = btnHTML;
+          return;
+        }
+
+        // 2) Add to employees (email, secret, position)
+        btn.innerHTML = '<i class="fas fa-circle-notch spinner mr-2"></i><span>Saving employee...</span>';
+        const addRes = await fetch('/add_employee', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, secret, role, position })
+        });
+        const addResult = await addRes.json();
+        if (!addResult.success) {
+          showMsg('err', `<i class="fas fa-times-circle mr-2"></i><b>Error:</b> ${addResult.message || 'Failed to add employee!'}`, 2200);
+          btn.disabled = false; btn.innerHTML = btnHTML;
+          return;
+        }
+
+        // 3) Compute leaf = Poseidon(email, secret), register to Merkle tree
+        btn.innerHTML = '<i class="fas fa-circle-notch spinner mr-2"></i><span>Registering leaf...</span>';
+        const leafHash = await hashLeaf(email, secret);
+
+        const regRes = await fetch('/register', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email_hash: emailHash, leaf_hash: leafHash, role })
+        });
+        const regData = await regRes.json();
+        if (!regData.success) {
+          showMsg('err', `<i class="fas fa-times-circle mr-2"></i><b>Error:</b> ${regData.message || 'Registration failed!'}`, 2200);
+          btn.disabled = false; btn.innerHTML = btnHTML;
+          return;
+        }
+
+        // Done
+        showMsg('ok', `<i class="fas fa-check-circle mr-2"></i><b>Success!</b> Account registered.`, 1800);
+        document.getElementById('registrationForm').reset();
+
+      } catch (err) {
+        console.error(err);
+        showMsg('err', `<i class="fas fa-exclamation-triangle mr-2"></i><b>Error:</b> Failed to connect to server!`, 2200);
+      } finally {
+        btn.disabled = false; btn.innerHTML = btnHTML;
+      }
+    });
+  </script>
+</body>
+</html>
